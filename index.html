@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>coisas</title>
+<meta name="description" content="Menina na mesa; 3 pares distintos de balões; cartas; overlay com digitação; botão final para tela.html" />
+<style>
+  :root{
+    --bg:#050617;
+    --panel:#0b1220;
+    --muted:#98a0ad;
+    --accent:#ffd25a;
+    --white:#ffffff;
+    --bubble-bg: rgba(8,11,15,0.92);
+    --bubble-highlight: rgba(255,210,90,0.08);
+    --bubble-glow: rgba(255,210,90,0.18);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    font-family: Inter, system-ui, -apple-system, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,#02030a,#071025);
+    color:var(--white);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:16px;
+    min-height:100vh;
+  }
+
+  .stage {
+    width:100%;
+    max-width:920px;
+    border-radius:14px;
+    overflow:hidden;
+    position:relative;
+    background:#000;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+  }
+
+  .visual {
+    position:relative;
+    width:100%;
+    aspect-ratio: 3/4;
+    background-size:cover;
+    background-position:center;
+  }
+  .visual::after{
+    content:"";
+    position:absolute; inset:0; pointer-events:none;
+    background: linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.22));
+  }
+
+  /* pulse used behind bubbles to indicate tappable area */
+  .pulse {
+    position:absolute;
+    border-radius:14px;
+    background: radial-gradient(60% 60% at 50% 40%, var(--bubble-highlight), transparent 40%);
+    opacity:0.14;
+    box-shadow: 0 8px 30px var(--bubble-glow);
+    animation: pulseAnim 1600ms infinite;
+    pointer-events:none;
+  }
+  @keyframes pulseAnim{
+    0%{ opacity:0.18; transform: scale(.98) }
+    50%{ opacity:0.06; transform: scale(1.02) }
+    100%{ opacity:0.18; transform: scale(.98) }
+  }
+
+  .bubble {
+    position:absolute;
+    z-index:40;
+    max-width:74%;
+    background:var(--bubble-bg);
+    color:var(--white);
+    padding:12px 14px;
+    border-radius:12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.48), 0 0 0 1px rgba(255,255,255,0.02) inset;
+    cursor:pointer;
+    transition: transform .18s ease, opacity .18s ease, box-shadow .18s ease;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color: transparent;
+    border: 1px solid rgba(255,255,255,0);
+    outline:none;
+  }
+  .bubble:hover, .bubble:focus {
+    transform: translateY(-2px) scale(1.01);
+    box-shadow: 0 18px 36px rgba(0,0,0,.56), 0 6px 20px rgba(255,210,90,0.06);
+    border-color: rgba(255,210,90,0.14);
+  }
+  .bubble:active{ transform: translateY(1px) scale(.995); }
+  .bubble.small{ padding:10px 12px; font-size:14px; max-width:62% }
+
+  /* positions for each pair - so they appear in different screen spots */
+  /* Pair A (card 1) */
+  .a1 { top:8%; left:6%; transform-origin:left top }
+  .a2 { top:18%; left:6%; transform-origin:left top }
+
+  /* Pair B (card 2): different placement */
+  .b1 { top:12%; right:6%; transform-origin:right top; background: linear-gradient(180deg, rgba(10,12,16,0.96), rgba(8,9,12,0.88)); }
+  .b2 { top:22%; right:6%; transform-origin:right top; background: linear-gradient(180deg, rgba(12,8,14,0.96), rgba(9,7,11,0.88)); }
+
+  /* Pair C (card 3): bottom-left placement */
+  .c1 { bottom:18%; left:6%; transform-origin:left bottom; background: linear-gradient(180deg, rgba(6,8,10,0.96), rgba(4,6,8,0.88)); }
+  .c2 { bottom:28%; left:6%; transform-origin:left bottom; background: linear-gradient(180deg, rgba(7,9,12,0.96), rgba(5,7,9,0.88)); }
+
+  .card-center {
+    position:absolute;
+    z-index:45;
+    left:50%;
+    top:55%;
+    transform: translate(-50%,-50%) scale(.98);
+    width:36%;
+    max-width:340px;
+    min-width:140px;
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+    cursor:pointer;
+    opacity:0;
+    transition: opacity .28s ease, transform .28s ease;
+    user-select:none;
+  }
+  .card-center img{ width:100%; height:100%; display:block; object-fit:cover; }
+
+  .hint {
+    position:absolute;
+    left:12px;
+    bottom:12px;
+    z-index:30;
+    background: rgba(0,0,0,0.35);
+    padding:6px 10px;
+    border-radius:999px;
+    color:var(--muted);
+    font-size:13px;
+  }
+
+  .overlay {
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: linear-gradient(180deg, rgba(3,6,10,0.7), rgba(3,6,10,0.9));
+    z-index:200;
+    padding:18px;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .18s ease;
+  }
+  .overlay.open{ opacity:1; pointer-events:auto; }
+
+  .panel {
+    width:100%;
+    max-width:920px;
+    max-height:86vh;
+    background: linear-gradient(180deg,#071014,#0b1216);
+    border-radius:12px;
+    padding:16px;
+    display:flex;
+    gap:12px;
+    overflow:hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,.7);
+  }
+  .panel .left{
+    width:40%;
+    min-width:260px;
+    border-radius:8px;
+    overflow:hidden;
+    background:#071014;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .panel .left img{ width:100%; height:100%; object-fit:cover }
+  .panel .right{ flex:1; display:flex; flex-direction:column; gap:8px; overflow:auto; padding-right:6px }
+  .typed { color:var(--white); font-size:16px; line-height:1.6; white-space:pre-wrap; font-weight:600; }
+  .panel .actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:8px }
+
+  .btn {
+    background:var(--accent); border:none; padding:10px 14px; border-radius:10px; font-weight:800; color:#111; cursor:pointer;
+  }
+  .btn.ghost { background:transparent; color:var(--white); border:1px solid rgba(255,255,255,0.06) }
+
+  .final-btn {
+    display:block;
+    margin:14px auto;
+    background: linear-gradient(180deg,#34d399,#10b981);
+    color:#07221a; padding:10px 14px; border-radius:10px; font-weight:800; border:none; cursor:pointer;
+  }
+
+  @media (max-width:760px){
+    .a1{ left:6%; top:6% } .a2{ left:6%; top:16% }
+    .b1{ right:6%; top:8% } .b2{ right:6%; top:18% }
+    .c1{ bottom:16%; left:6% } .c2{ bottom:26%; left:6% }
+    .card-center{ width:52% }
+    .panel{ flex-direction:column }
+    .panel .left{ width:100%; height:220px; min-width:auto }
+  }
+  @media (max-width:420px){
+    .card-center{ width:62% }
+    .bubble{ font-size:15px }
+    .typed{ font-size:15px }
+  }
+</style>
+</head>
+<body>
+
+  <div class="stage" id="stage">
+    <div id="visual" class="visual" style="background-image: url('ela.png');">
+
+      <!-- Pair A (first card) -->
+      <div id="pulseA" class="pulse" style="top:6%; left:4%; width:36%; height:68px; z-index:36; display:none;"></div>
+      <div id="bubbleA1" class="bubble a1" style="display:none" role="button" tabindex="0">estou tão acabada.</div>
+      <div id="bubbleA2" class="bubble a2" style="display:none" role="button" tabindex="0">o que é isso?</div>
+
+      <!-- Pair B (second card) -->
+      <div id="pulseB" class="pulse" style="top:10%; right:4%; width:32%; height:72px; z-index:36; display:none;"></div>
+      <div id="bubbleB1" class="bubble b1" style="display:none" role="button" tabindex="0">eu não sei lidar com tudo isso</div>
+      <div id="bubbleB2" class="bubble b2" style="display:none" role="button" tabindex="0">eu acho que vou desistir de tudo</div>
+
+      <!-- Pair C (third card) -->
+      <div id="pulseC" class="pulse" style="bottom:16%; left:4%; width:36%; height:72px; z-index:36; display:none;"></div>
+      <div id="bubbleC1" class="bubble c1" style="display:none" role="button" tabindex="0">mas eu mereço algo de bom?</div>
+      <div id="bubbleC2" class="bubble c2" style="display:none" role="button" tabindex="0">eu me esforço tanto</div>
+
+      <!-- central card -->
+      <button id="cardCenter" class="card-center" style="display:none" aria-label="abrir carta">
+        <img id="cardCenterImg" src="card1.png" alt="carta">
+      </button>
+
+      <div class="hint" id="hint">clique nos balões para avançar</div>
+    </div>
+  </div>
+
+  <!-- overlay reading panel -->
+  <div id="overlay" class="overlay" aria-hidden="true">
+    <div class="panel" role="dialog" aria-modal="true" aria-label="Carta">
+      <div class="left">
+        <img id="overlayImg" src="dalle1.jpg" alt="ilustração carta">
+      </div>
+      <div class="right">
+        <div id="typed" class="typed" aria-live="polite"></div>
+        <div class="actions">
+          <button id="closeBtn" class="btn ghost">fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- final proceed button (hidden until all done) -->
+  
+
+<script>
+/*
+  Flow now uses 3 distinct bubble pairs:
+  - A: bubbleA1, bubbleA2 -> shows card1
+  - B: bubbleB1, bubbleB2 -> shows card2
+  - C: bubbleC1, bubbleC2 -> shows card3
+  Each pair only appears on its turn.
+*/
+
+(function(){
+  const cards = [
+    { thumb: 'carta.png', overlayImg: 'dalle1.jpg', text: `oi, não quero falar e falar. só dizer obrigado por tudo que você fez hoje` },
+    { thumb: 'carta.png', overlayImg: 'dalle2.jpg', text: `obrigado pelo o que você tem aguentado, apesar das injustiças de hoje e sempre` },
+    { thumb: 'carta.png', overlayImg: 'dalle3.jpg', text: `você é uma pessoa absurda, gigante e impecavel por nunca desistir. espero que suas asas nunca caiam pra dias como esses, porque certamente você já foi um anjo em outra realidade. <3` }
+  ];
+
+  const typingSpeed = 28;
+
+  // bubble elements
+  const bubbleA1 = document.getElementById('bubbleA1');
+  const bubbleA2 = document.getElementById('bubbleA2');
+  const bubbleB1 = document.getElementById('bubbleB1');
+  const bubbleB2 = document.getElementById('bubbleB2');
+  const bubbleC1 = document.getElementById('bubbleC1');
+  const bubbleC2 = document.getElementById('bubbleC2');
+
+  const pulseA = document.getElementById('pulseA');
+  const pulseB = document.getElementById('pulseB');
+  const pulseC = document.getElementById('pulseC');
+
+  const cardCenter = document.getElementById('cardCenter');
+  const cardCenterImg = document.getElementById('cardCenterImg');
+  const overlay = document.getElementById('overlay');
+  const overlayImg = document.getElementById('overlayImg');
+  const typed = document.getElementById('typed');
+  const closeBtn = document.getElementById('closeBtn');
+  const finalLink = document.getElementById('finalLink');
+  const hint = document.getElementById('hint');
+
+  let step = 0; // 0 -> show A1; 1-> A2; 2-> card1 visible; 3-> reading card1 closed -> show B pair; 4-> B2; 5-> card2 visible; 6-> after reading -> show C pair; 7-> C2; 8-> card3 visible; 9-> done
+  let current = 0; // card index 0..2
+
+  function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+
+  async function typeText(el, text, speed){
+    el.textContent = '';
+    for(let i=0;i<text.length;i++){
+      el.textContent += text[i];
+      const extra = /[.,;:!?]/.test(text[i]) ? speed * 2 : 0;
+      await sleep(speed + extra);
+      el.parentElement.scrollTop = el.parentElement.scrollHeight;
+    }
+  }
+
+  // show pair A
+  function showPairA(){
+    pulseA.style.display = 'block';
+    bubbleA1.style.display = 'block';
+    bubbleA1.style.opacity = 0; bubbleA1.style.transform = 'translateY(6px)';
+    requestAnimationFrame(()=>{ bubbleA1.style.transition='opacity .22s ease, transform .22s ease'; bubbleA1.style.opacity=1; bubbleA1.style.transform='translateY(0)'; });
+    hint.textContent = 'clique no balão para avançar';
+    step = 0;
+  }
+  function showA2(){
+    bubbleA2.style.display = 'block';
+    bubbleA2.style.opacity = 0; bubbleA2.style.transform = 'translateY(6px)';
+    requestAnimationFrame(()=>{ bubbleA2.style.transition='opacity .22s ease, transform .22s ease'; bubbleA2.style.opacity=1; bubbleA2.style.transform='translateY(0)'; });
+    step = 1;
+  }
+  function hidePairA(){
+    bubbleA1.style.opacity = 0; bubbleA1.style.transform='translateY(-6px)'; setTimeout(()=>bubbleA1.style.display='none',220);
+    bubbleA2.style.opacity = 0; bubbleA2.style.transform='translateY(-6px)'; setTimeout(()=>bubbleA2.style.display='none',220);
+    pulseA.style.display = 'none';
+  }
+
+  // Pair B
+  function showPairB(){
+    pulseB.style.display = 'block';
+    bubbleB1.style.display = 'block';
+    bubbleB1.style.opacity = 0; bubbleB1.style.transform = 'translateY(6px)';
+    requestAnimationFrame(()=>{ bubbleB1.style.transition='opacity .22s ease, transform .22s ease'; bubbleB1.style.opacity=1; bubbleB1.style.transform='translateY(0)'; });
+    step = 3;
+    hint.textContent = 'clique no balão para avançar';
+  }
+  function showB2(){
+    bubbleB2.style.display = 'block';
+    bubbleB2.style.opacity = 0; bubbleB2.style.transform = 'translateY(6px)';
+    requestAnimationFrame(()=>{ bubbleB2.style.transition='opacity .22s ease, transform .22s ease'; bubbleB2.style.opacity=1; bubbleB2.style.transform='translateY(0)'; });
+    step = 4;
+  }
+  function hidePairB(){
+    bubbleB1.style.opacity=0; bubbleB1.style.transform='translateY(-6px)'; setTimeout(()=>bubbleB1.style.display='none',220);
+    bubbleB2.style.opacity=0; bubbleB2.style.transform='translateY(-6px)'; setTimeout(()=>bubbleB2.style.display='none',220);
+    pulseB.style.display = 'none';
+  }
+
+  // Pair C
+  function showPairC(){
+    pulseC.style.display = 'block';
+    bubbleC1.style.display = 'block';
+    bubbleC1.style.opacity = 0; bubbleC1.style.transform = 'translateY(6px)';
+    requestAnimationFrame(()=>{ bubbleC1.style.transition='opacity .22s ease, transform .22s ease'; bubbleC1.style.opacity=1; bubbleC1.style.transform='translateY(0)'; });
+    step = 6;
+    hint.textContent = 'clique no balão para avançar';
+  }
+  function showC2(){
+    bubbleC2.style.display = 'block';
+    bubbleC2.style.opacity = 0; bubbleC2.style.transform = 'translateY(6px)';
+    requestAnimationFrame(()=>{ bubbleC2.style.transition='opacity .22s ease, transform .22s ease'; bubbleC2.style.opacity=1; bubbleC2.style.transform='translateY(0)'; });
+    step = 7;
+  }
+  function hidePairC(){
+    bubbleC1.style.opacity=0; bubbleC1.style.transform='translateY(-6px)'; setTimeout(()=>bubbleC1.style.display='none',220);
+    bubbleC2.style.opacity=0; bubbleC2.style.transform='translateY(-6px)'; setTimeout(()=>bubbleC2.style.display='none',220);
+    pulseC.style.display = 'none';
+  }
+
+  // show card center for given index
+  function showCard(idx){
+    cardCenterImg.src = cards[idx].thumb;
+    cardCenter.style.display = 'block';
+    requestAnimationFrame(()=>{ cardCenter.style.opacity = '1'; cardCenter.style.transform = 'translate(-50%,-50%) scale(1)'; });
+    step = 2 + idx*3; // card1->2, card2->5, card3->8
+    hint.textContent = 'clique na carta para abrir';
+  }
+  function hideCard(){
+    cardCenter.style.opacity = '0';
+    cardCenter.style.transform = 'translate(-50%,-50%) scale(.96)';
+    setTimeout(()=>{ cardCenter.style.display='none'; }, 260);
+  }
+
+  // overlay open/close
+  async function openOverlay(idx){
+    overlayImg.src = cards[idx].overlayImg || cards[idx].thumb;
+    typed.textContent = '';
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden','false');
+    await typeText(typed, cards[idx].text, typingSpeed);
+  }
+  function closeOverlay(){
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden','true');
+    typed.textContent = '';
+  }
+
+  // initial startup: show pair A
+  window.addEventListener('load', ()=> setTimeout(showPairA, 300) );
+
+  // CLICK HANDLERS for all bubbles
+  bubbleA1.addEventListener('click', async (e) => {
+    if(step !== 0) return;
+    // hide first and show second
+    bubbleA1.style.opacity=0; bubbleA1.style.transform='translateY(-6px)'; setTimeout(()=>bubbleA1.style.display='none',220);
+    await sleep(160);
+    showA2();
+  });
+  bubbleA2.addEventListener('click', async (e) => {
+    if(step !== 1) return;
+    bubbleA2.style.opacity=0; bubbleA2.style.transform='translateY(-6px)'; setTimeout(()=>bubbleA2.style.display='none',220);
+    pulseA.style.display='none';
+    await sleep(140);
+    showCard(0);
+  });
+
+  bubbleB1.addEventListener('click', async (e) => {
+    if(step !== 3) return;
+    bubbleB1.style.opacity=0; bubbleB1.style.transform='translateY(-6px)'; setTimeout(()=>bubbleB1.style.display='none',220);
+    await sleep(160);
+    showB2();
+  });
+  bubbleB2.addEventListener('click', async (e) => {
+    if(step !== 4) return;
+    bubbleB2.style.opacity=0; bubbleB2.style.transform='translateY(-6px)'; setTimeout(()=>bubbleB2.style.display='none',220);
+    pulseB.style.display='none';
+    await sleep(140);
+    showCard(1);
+  });
+
+  bubbleC1.addEventListener('click', async (e) => {
+    if(step !== 6) return;
+    bubbleC1.style.opacity=0; bubbleC1.style.transform='translateY(-6px)'; setTimeout(()=>bubbleC1.style.display='none',220);
+    await sleep(160);
+    showC2();
+  });
+  bubbleC2.addEventListener('click', async (e) => {
+    if(step !== 7) return;
+    bubbleC2.style.opacity=0; bubbleC2.style.transform='translateY(-6px)'; setTimeout(()=>bubbleC2.style.display='none',220);
+    pulseC.style.display='none';
+    await sleep(140);
+    showCard(2);
+  });
+
+  // clicking the central card opens overlay for current card
+  cardCenter.addEventListener('click', async (e) => {
+    // determine which card index currently visible from step
+    let idx = current;
+    if(step === 2) idx = 0;
+    else if(step === 5) idx = 1;
+    else if(step === 8) idx = 2;
+    else return;
+    await openOverlay(idx);
+    // hide center visually while overlay open
+    hideCard();
+  });
+
+  // when close overlay, proceed to next pair or finish
+  closeBtn.addEventListener('click', async (e) => {
+    closeOverlay();
+    // determine which just read: use current variable mapping from step
+    // we check last step before opening (we saved current earlier)
+    if(step === 2){ // just read card1
+      // show pair B
+      current = 1;
+      await sleep(120);
+      showPairB();
+    } else if(step === 5){ // just read card2
+      current = 2;
+      await sleep(120);
+      showPairC();
+    } else if(step === 8){ // just read card3 -> finished
+      // show final link after small delay
+      await sleep(180);
+      finalLink.style.display = 'inline-block';
+      hint.textContent = 'tudo lido — prossiga';
+      step = 9;
+    } else {
+      // fallback: if unknown, go to next card index
+      current = Math.min(current+1, 2);
+      if(current === 1) showPairB();
+      else if(current === 2) showPairC();
+    }
+  });
+
+  // helper: when showing a card we set 'current' and step accordingly
+  // modify showCard to set current and step mapping above
+  // slight tweak: set current when showing card
+  const originalShowCard = showCard;
+  window.showCard = function(idx){
+    current = idx;
+    originalShowCard(idx);
+  };
+
+  // keyboard accessibility
+  [bubbleA1,bubbleA2,bubbleB1,bubbleB2,bubbleC1,bubbleC2,cardCenter].forEach(el=>{
+    el && el.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') el.click(); });
+  });
+
+  // When card displayed, set step mapping properly:
+  // We'll intercept calls to showCard to set correct step
+  function showCardWrapper(idx){
+    cardCenterImg.src = cards[idx].thumb;
+    cardCenter.style.display = 'block';
+    requestAnimationFrame(()=>{ cardCenter.style.opacity = '1'; cardCenter.style.transform = 'translate(-50%,-50%) scale(1)'; });
+    // set step based on idx:
+    if(idx === 0) step = 2;
+    else if(idx === 1) step = 5;
+    else if(idx === 2) step = 8;
+    hint.textContent = 'clique na carta para abrir';
+  }
+  // replace earlier showCard reference:
+  window.showCard = showCardWrapper;
+
+  // ensure initial visibility variables
+  current = 0;
+  step = 0;
+  hint.textContent = 'clique nos balões para avançar';
+
+})();
+</script>
+</body>
+</html>
